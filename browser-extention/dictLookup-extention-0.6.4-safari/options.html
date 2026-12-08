@@ -136,6 +136,10 @@
         }
         .footer a{color:var(--dg-text-2);text-decoration:none}
         .footer a:hover{color:var(--dg-accent-ink);text-decoration:underline}
+        .check{display:flex;gap:8px;align-items:center;font-weight:400;cursor:pointer;margin-bottom:10px}
+        .check input{margin:0;accent-color:var(--dg-accent)}
+        .keys{font-size:12.5px;color:var(--dg-text-2);margin:0 0 6px}
+        .keys b{color:var(--dg-text)}
     </style>
 </head>
 <body>
@@ -153,7 +157,6 @@
                 <select id="urlPreset">
                     <option value="newWindowExt">New Window (default)</option>
                     <option value="https://dict.dhamma.gift/?silent&q=">Popup</option>
-                    <option value="https://dict.dhamma.gift/gd?search=">Compact</option>
                     <option value="dharmamitra">Dharmamitra (New Window)</option>
                     <option value="goldendict://">GoldenDict-NG</option>
                     <option value="mdict://mdict.cn/search?text=">MDict (macOS)</option>
@@ -171,7 +174,16 @@
                     <button type="button" class="seg-btn" id="langEn" data-lang="en" aria-pressed="true">English</button>
                     <button type="button" class="seg-btn" id="langRu" data-lang="ru" aria-pressed="false">Русский</button>
                 </div>
-                <p class="field-note">Applies to New Window, Popup and Compact.</p>
+                <p class="field-note">Applies to New Window and Popup.</p>
+            </div>
+
+            <div class="form-group">
+                <label>Hotkeys</label>
+                <label class="check" for="doubleCopy">
+                    <input type="checkbox" id="doubleCopy" checked>
+                    <span><b>⌘C C</b>: copy a word twice to look it up</span>
+                </label>
+                <p class="keys">Look up the selected word: <b>Option+Shift+Z</b><br>Turn click lookup on/off: <b>Option+Shift+X</b></p>
             </div>
 
             <div class="actions">

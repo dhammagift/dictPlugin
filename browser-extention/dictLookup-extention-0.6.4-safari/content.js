@@ -174,7 +174,7 @@ if (window.self === window.top) {
     const LEGACY_RU_MODE = {
         'newWindowRuExt': 'newWindowExt',
         'https://dict.dhamma.gift/ru/?silent&q=': 'https://dict.dhamma.gift/?silent&q=',
-        'https://dict.dhamma.gift/ru/gd?search=': 'https://dict.dhamma.gift/gd?search='
+        'https://dict.dhamma.gift/ru/gd?search=': 'https://dict.dhamma.gift/?silent&q='
     };
 
     // Reset popup settings logic
@@ -207,6 +207,11 @@ if (window.self === window.top) {
                 currentLang = 'ru';
                 currentModeOrUrl = LEGACY_RU_MODE[currentModeOrUrl];
                 browserApi.storage.sync.set({ [dictUrlKey]: currentModeOrUrl, [dictLangKey]: 'ru' });
+            }
+            // Compact (dict.dhamma.gift/gd?search=) is gone: the dictionary read "gd" as the word to look up.
+            if (/\/gd\?search=$/.test(currentModeOrUrl)) {
+                currentModeOrUrl = 'https://dict.dhamma.gift/?silent&q=';
+                browserApi.storage.sync.set({ [dictUrlKey]: currentModeOrUrl });
             }
         }
     } catch (error) {
@@ -556,8 +561,7 @@ async function showTranslation(word, fromContextMenu = false) {
 
     // Список ссылок, которые должны открываться строго в попапе (iframe); язык добавляется отдельно
     const popupUrls = [
-        'https://dict.dhamma.gift/?silent&q=',
-        'https://dict.dhamma.gift/gd?search='
+        'https://dict.dhamma.gift/?silent&q='
     ];
     const isRu = currentLang === 'ru';
 
@@ -586,12 +590,7 @@ async function showTranslation(word, fromContextMenu = false) {
         // --- ПОПАПЫ И CUSTOM URL ---
         default:
             if (popupUrls.includes(currentModeOrUrl)) {
-                // Формируем правильный URL в зависимости от режима (обычный или компактный gd)
-                if (currentModeOrUrl.includes('gd?search=')) {
-                    url = `https://dict.dhamma.gift${isRu ? '/ru' : ''}/gd?search=${encodedWord}&theme=${theme}`;
-                } else {
-                    url = `https://dict.dhamma.gift${isRu ? '/ru' : ''}/?silent&theme=${theme}&q=${encodedWord}`;
-                }
+                url = `https://dict.dhamma.gift${isRu ? '/ru' : ''}/?silent&theme=${theme}&q=${encodedWord}`;
 
                 const { overlayExt, popupExt, iframeExt, openBtnExt, dictBtnExt } = getPopupExt();
                 popupExt.classList.toggle('dark-theme', theme === 'dark');
@@ -605,7 +604,7 @@ async function showTranslation(word, fromContextMenu = false) {
 
             } else {
                 // Ссылки нет в списке попапов -> это Custom URL. Открываем в новом окне.
-                if (!/^https?:\/\//i.test(currentModeOrUrl)) return;
+                if (!/^https:\/\//i.test(currentModeOrUrl)) return;
                 url = `${currentModeOrUrl}${encodedWord}`;
                 openDictionaryWindowExt(url, fromContextMenu);
             }
@@ -653,8 +652,43 @@ async function showTranslation(word, fromContextMenu = false) {
             if (request.text) {
                 showTranslation(request.text, true);
             }
+        } else if (request.action === "lookup_selection") {
+            // The "Look up selection" shortcut: the background has no access to the selection itself.
+            const text = getSelectedText();
+            if (text) {
+                showTranslation(text, true);
+            } else {
+                const isRu = currentLang === 'ru';
+                showStatusBubble(isRu ? 'Dhamma.Gift: сначала выделите слово' : 'Dhamma.Gift: select a word first');
+            }
         }
-    }); 
+    });
+
+    // Ctrl+C+C (Cmd+C+C on a Mac): copying the same selection twice within 600 ms looks it up. Works
+    // whether click-lookup is on or off, like the right-click menu; can be turned off in the options.
+    // The guard keeps one listener when content.js is injected again into the same page.
+    if (!window.__dgDoubleCopyExt) {
+        window.__dgDoubleCopyExt = true;
+        let doubleCopyExt = true;
+        let lastCopyExt = { text: '', time: 0 };
+        Promise.resolve(browserApi.storage.sync.get(['doubleCopyLookup']))
+            .then((r) => { if (r && r.doubleCopyLookup === false) doubleCopyExt = false; })
+            .catch(() => {});
+        browserApi.storage.onChanged.addListener((changes, namespace) => {
+            if (namespace === 'sync' && changes.doubleCopyLookup) doubleCopyExt = changes.doubleCopyLookup.newValue !== false;
+        });
+        document.addEventListener('copy', () => {
+            if (!doubleCopyExt) return;
+            const text = getSelectedText();
+            const now = Date.now();
+            if (text && text === lastCopyExt.text && now - lastCopyExt.time < 600) {
+                lastCopyExt = { text: '', time: 0 };
+                showTranslation(text);
+                return;
+            }
+            lastCopyExt = { text, time: now };
+        }, true);
+    }
     
     const handleClickExt = (event) => {
         if (!isEnabled || event.target.closest('a, button, input, textarea, select, .popupExt, video, .html5-video-player')) return;
