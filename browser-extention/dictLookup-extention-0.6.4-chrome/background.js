@@ -9,6 +9,10 @@ browserAPI.storage.local.get(['isEnabled'], (result) => {
   updateIcon();
 });
 
+// The browser forgets the icon and the badge when it closes. Listening here starts this script with the browser, and
+// loading the state (above) paints them again.
+browserAPI.runtime.onStartup.addListener(() => {});
+
 // Добавляем создание контекстных меню при установке/обновлении расширения
 browserAPI.runtime.onInstalled.addListener((details) => {
   // Удаляем все существующие меню, чтобы избежать дублирования при обновлении
@@ -75,11 +79,10 @@ browserAPI.contextMenus.onClicked.addListener((info, tab) => {
     // Работает всегда, независимо от isEnabled
     const msg = { action: "translate_from_context_menu", text: info.selectionText };
     // Tabs opened before the extension was installed or updated have no content.js yet: load it, ask again.
-    browserAPI.tabs.sendMessage(tab.id, msg).catch(() => {
+    Promise.resolve().then(() => browserAPI.tabs.sendMessage(tab.id, msg)).catch(() =>
       browserAPI.scripting.executeScript({ target: { tabId: tab.id }, files: ["content.js"] })
         .then(() => browserAPI.tabs.sendMessage(tab.id, msg))
-        .catch((e) => console.warn('Dhamma.gift: could not reach the page', e));
-    });
+    ).catch(() => lookupWithoutPage(info.selectionText));
   } else if (info.menuItemId === "explainGrammarSelection") {
     const url = `https://dharmamitra.org/translate?translate_mode=explain-grammar&input_sentence=${encodeURIComponent(info.selectionText || '')}`;
     browserAPI.tabs.create({ url });
@@ -113,8 +116,17 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
     } else if (request.action === 'update_side_panel' && sender.tab) {
         const tabId = sender.tab.id;
         const path = `sidepanel.html?src=${encodeURIComponent(request.url)}`;
-        browserAPI.sidePanel.setOptions({ tabId, path, enabled: true });
-        browserAPI.sidePanel.open({ tabId });
+        // No side panel in popup windows, nor in some Chromium browsers: a window instead of nothing.
+        try {
+            browserAPI.sidePanel.setOptions({ tabId, path, enabled: true });
+            browserAPI.sidePanel.open({ tabId })
+                .then(() => browserAPI.windows.get(sender.tab.windowId))
+                // In a popup window open() reports success and shows nothing.
+                .then((win) => { if (win.type !== 'normal') throw new Error('no side panel in this window'); })
+                .catch(() => openDictionaryWindow({ url: request.url }));
+        } catch (e) {
+            openDictionaryWindow({ url: request.url });
+        }
     }
     if (request.action === 'open_dictionary_window' && /^https:\/\//i.test(request.url || '')) {
         openDictionaryWindow(request);
@@ -122,14 +134,33 @@ browserAPI.runtime.onMessage.addListener((request, sender, sendResponse) => {
 });
 
 
-function openDictionaryWindow({ url, width, height, left, top }) {
-  const fallback = () => browserAPI.tabs.create({ url });
+// One dictionary window, reused, as window.open's named window does for clicks: every right-click lookup left another
+// window behind. storage.session, because the background is unloaded between lookups.
+async function openDictionaryWindow({ url, width = 500, height = 500, left, top }) {
+  const session = browserAPI.storage.session;
   try {
-    const p = browserAPI.windows.create({ url, type: 'popup', width, height, left, top });
-    if (p && p.catch) p.catch(fallback);
+    const { dictTabId } = session ? await session.get('dictTabId') : {};
+    if (dictTabId !== undefined) {
+      const tab = await browserAPI.tabs.update(dictTabId, { url });
+      await browserAPI.windows.update(tab.windowId, { focused: true });
+      return;
+    }
+  } catch (e) { /* the window was closed: open a new one */ }
+  let tab;
+  try {
+    const win = await browserAPI.windows.create({ url, type: 'popup', width, height, left, top });
+    tab = win && win.tabs && win.tabs[0];
   } catch (e) {
-    fallback();
+    tab = await browserAPI.tabs.create({ url });
   }
+  if (session && tab) session.set({ dictTabId: tab.id });
+}
+
+// Pages no extension script can enter (a PDF from disk, the browser's own pages, the extension store): the background
+// opens the dictionary itself.
+async function lookupWithoutPage(text) {
+  const { dictLang } = await browserAPI.storage.sync.get(['dictLang']);
+  openDictionaryWindow({ url: `https://dict.dhamma.gift${dictLang === 'ru' ? '/ru' : ''}/?silent&q=${encodeURIComponent((text || '').trim())}` });
 }
 // Обработчик горячей клавиши
 browserAPI.commands.onCommand.addListener((command) => {
@@ -221,6 +252,8 @@ function executeScript(tabId, scriptDetails) {
 
 // Функция отключения попапа (выполняется в контексте страницы)
 function disablePopup() {
+  // Also silences a copy of content.js left over from before an extension update.
+  document.dispatchEvent(new Event('dgExtTakeover'));
   const popup = document.querySelector('.popupExt');
   const overlay = document.querySelector('.overlayExt');
   if (popup && overlay) {

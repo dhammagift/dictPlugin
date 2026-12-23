@@ -147,6 +147,17 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
         styleSheet.type = "text/css";
         styleSheet.innerText = extStyles;
         document.head.appendChild(styleSheet);
+        // Firefox applies the page's CSP to a <style> added here (GitHub and other strict sites): the popup came out
+        // unstyled. An adopted sheet is not subject to it.
+        if (!styleSheet.sheet) {
+            try {
+                const sheet = new CSSStyleSheet();
+                sheet.replaceSync(extStyles);
+                document.adoptedStyleSheets = [...document.adoptedStyleSheets, sheet];
+            } catch (e) {
+                console.warn('Dhamma.gift: could not style the popup', e);
+            }
+        }
     })();
 
     if (window.self === window.top) {
@@ -164,8 +175,11 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
             const dictLangKey = 'dictLang';
 
             // Popup by default: Firefox opens its sidebar only from a click on its own UI, never from a page click.
-            let currentModeOrUrl = 'https://dict.dhamma.gift/?silent&q=';
+            const defaultModeExt = 'https://dict.dhamma.gift/?silent&q=';
+            let currentModeOrUrl = defaultModeExt;
             let currentLang = 'en'; // 'en' | 'ru' — independent of the mode; set from options or the site's own en/ru button
+            // localStorage throws where the page's storage is blocked (cookies off, sandboxed page).
+            const storedExt = (key) => { try { return localStorage.getItem(key); } catch (e) { return null; } };
             let contextMenuOnlyExt = false; // Добавлено для опции контекстного меню
 
             // Pre-simplification: language used to be baked into the mode itself (e.g. 'newWindowRuExt',
@@ -219,7 +233,7 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
 // Listen for changes
     browserApi.storage.onChanged.addListener((changes, namespace) => {
         if (namespace === 'sync') {
-            if (changes[dictUrlKey]) currentModeOrUrl = changes[dictUrlKey].newValue;
+            if (changes[dictUrlKey]) currentModeOrUrl = changes[dictUrlKey].newValue || defaultModeExt;
             if (changes[dictLangKey]) currentLang = changes[dictLangKey].newValue;
             if (changes.contextMenuOnly) contextMenuOnlyExt = changes.contextMenuOnly.newValue;
         }
@@ -282,7 +296,14 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                         return null;
                     }
 
-                    const rgb = bgColor.match(/\d+/g);
+                    // Computed colours keep their notation, oklch(1 0 0) is white: let a canvas turn those into RGB.
+                    let rgb = bgColor.match(/\d+/g);
+                    if (!/^rgb/.test(bgColor)) {
+                        const canvas = document.createElement('canvas').getContext('2d');
+                        canvas.fillStyle = bgColor;
+                        canvas.fillRect(0, 0, 1, 1);
+                        rgb = canvas.getImageData(0, 0, 1, 1).data;
+                    }
                     if (!rgb || rgb.length < 3) return null;
 
                     const r = parseInt(rgb[0], 10);
@@ -318,7 +339,8 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                 const newWindowLeft = screenWidth - newWindowWidth - 30;
                 const newWindowTop = screenHeight - newWindowHeight - 50;
                 const popupFeatures = `width=${newWindowWidth},height=${newWindowHeight},left=${newWindowLeft},top=${newWindowTop},scrollbars=yes,resizable=yes`;
-                if (viaBackground) {
+                // A sandboxed page (CSP sandbox, origin "null") may not open windows itself either.
+                if (viaBackground || window.origin === 'null') {
                     browserApi.runtime.sendMessage({
                         action: 'open_dictionary_window', url,
                         width: newWindowWidth, height: newWindowHeight, left: newWindowLeft, top: newWindowTop
@@ -354,7 +376,7 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                 dictBtnExt.title = 'Open on Dict.Dhamma.Gift';
                 dictBtnExt.innerHTML = `<svg width="21" height="17" viewBox="252 262 633 518" style="display:block" aria-hidden="true"><g fill="none" stroke="white" stroke-width="60" stroke-linejoin="miter"><path d="M410 381H282V600C282 690 330 721 372 721C420 721 462 690 462 612"/><path d="M608 690V545H738V380H855V292"/></g><circle cx="608" cy="712" r="38" fill="white"/></svg>`;
 
-                const iframeExt = document.createElement('iframe');
+                let iframeExt = document.createElement('iframe');
                 iframeExt.className = 'dg-ext-iframe';
                 
                 const resizeHandleExt = document.createElement('div');
@@ -364,23 +386,25 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                 headerExt.className = 'dg-ext-header';
 
                 Object.assign(overlayExt.style, { position: 'fixed', top: '0', left: '0', width: '100%', height: '100%', background: 'rgba(0, 0, 0, 0.5)', zIndex: '99999', display: 'none' });
-                Object.assign(popupExt.style, { position: 'fixed', width: '80%', maxWidth: '600px', maxHeight: '600px', height: '80%', zIndex: '100000', display: 'none' });
+                Object.assign(popupExt.style, { position: 'fixed', width: '80%', maxWidth: 'min(600px, 100%)', maxHeight: 'min(600px, 100%)', height: '80%', zIndex: '100000', display: 'none' });
 
                 popupExt.append(headerExt, dictBtnExt, openBtnExt, closeBtnExt, iframeExt, resizeHandleExt);
                 document.body.append(overlayExt, popupExt);
 
                 function savePopupStateExt() {
                     const rect = popupExt.getBoundingClientRect();
-                    localStorage.setItem('popupExtTop', `${rect.top}px`);
-                    localStorage.setItem('popupExtLeft', `${rect.left}px`);
-                    localStorage.setItem('popupExtWidth', popupExt.style.width);
-                    localStorage.setItem('popupExtHeight', popupExt.style.height);
+                    try {
+                        localStorage.setItem('popupExtTop', `${rect.top}px`);
+                        localStorage.setItem('popupExtLeft', `${rect.left}px`);
+                        localStorage.setItem('popupExtWidth', popupExt.style.width);
+                        localStorage.setItem('popupExtHeight', popupExt.style.height);
+                    } catch (e) { /* storage blocked: the popup just forgets its place */ }
                 }
 
-                popupExt.style.top = localStorage.getItem('popupExtTop') || `${window.innerHeight / 2 - 300}px`;
-                popupExt.style.left = localStorage.getItem('popupExtLeft') || `${window.innerWidth / 2 - 375}px`;
-                popupExt.style.width = localStorage.getItem('popupExtWidth') || '749px';
-                popupExt.style.height = localStorage.getItem('popupExtHeight') || '600px';
+                popupExt.style.top = storedExt('popupExtTop') || `${window.innerHeight / 2 - 300}px`;
+                popupExt.style.left = storedExt('popupExtLeft') || `${window.innerWidth / 2 - 375}px`;
+                popupExt.style.width = storedExt('popupExtWidth') || '749px';
+                popupExt.style.height = storedExt('popupExtHeight') || '600px';
 
                 let isDraggingExt = false, startX, startY, initialLeft, initialTop;
                 headerExt.addEventListener('mousedown', e => {
@@ -432,15 +456,38 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                     }
                 });
 
+                // A new iframe for each word: navigating the same one adds a step to the page's history every time, and
+                // Back stopped leaving the page.
+                const loadExt = (url) => {
+                    const fresh = document.createElement('iframe');
+                    fresh.className = iframeExt.className;
+                    if (url) fresh.src = url;
+                    iframeExt.replaceWith(fresh);
+                    iframeExt = fresh;
+                };
+
+                const openPopupExt = (url) => {
+                    loadExt(url);
+                    // Single-page sites replace <body>, and the popup goes away with the old one.
+                    if (!popupExt.isConnected) document.body.append(overlayExt, popupExt);
+                    popupExt.style.display = 'block';
+                    overlayExt.style.display = 'block';
+                    // The saved place may be outside this window (it was wider, or on another monitor).
+                    const rect = popupExt.getBoundingClientRect();
+                    popupExt.style.left = `${Math.max(0, Math.min(rect.left, window.innerWidth - rect.width))}px`;
+                    popupExt.style.top = `${Math.max(0, Math.min(rect.top, window.innerHeight - rect.height))}px`;
+                };
+
                 const closePopupExt = (event) => {
                     event.stopPropagation();
                     savePopupStateExt();
                     popupExt.style.display = 'none';
                     overlayExt.style.display = 'none';
-                    iframeExt.src = '';
+                    loadExt('');
                 };
                 closeBtnExt.addEventListener('click', closePopupExt);
-                overlayExt.addEventListener('click', closePopupExt);
+                // The second click of a double-click on a word lands on the overlay the first one brought up.
+                overlayExt.addEventListener('click', (event) => { if (event.detail < 2) closePopupExt(event); });
 
                 document.addEventListener('keydown', (event) => {
                     if (event.key === 'Escape' && popupExt.style.display === 'block') {
@@ -448,7 +495,7 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                     }
                 });
 
-                return { overlayExt, popupExt, iframeExt, openBtnExt, dictBtnExt };
+                return { overlayExt, popupExt, openPopupExt, openBtnExt, dictBtnExt };
             }
             // Built on the first popup lookup, not on every page the content script runs in.
             let popupRefsExt = null;
@@ -456,19 +503,30 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
 
             // --- CORE LOGIC ---
             const getSelectedText = () => window.getSelection().toString().trim();
-            const processWordExt = (word) => word.replace(/^[\s'‘—.–…"“”]+/, '').replace(/[\s'‘,—.—–"“…:;”]+$/, '').replace(/[‘'’‘"“””]+/g, "'").trim().toLowerCase();
+            // Soft hyphens and zero-width break marks are invisible on the page, but the dictionary finds nothing with them.
+            const processWordExt = (word) => word.replace(/[\u00AD\u200B\u2060\uFEFF]/g, '').replace(/^[\s'‘—.–…"“”]+/, '').replace(/[\s'‘,—.—–"“…:;”]+$/, '').replace(/[‘'’‘"“””]+/g, "'").trim().toLowerCase();
             
-            function calculateOffsetWithHTMLExt(element, targetNode, targetOffset) {
-                let offset = 0;
-                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT, null, false);
+            // The text around the click and the click's place in it. Lines (<br>) and blocks (table cells, list items) are
+            // kept apart: in plain textContent the last word of one and the first of the next run together.
+            const BLOCK_EXT = 'address, article, aside, blockquote, body, caption, dd, details, div, dl, dt, figcaption, figure, footer, form, h1, h2, h3, h4, h5, h6, header, li, main, nav, ol, p, pre, section, summary, table, td, th, tr, ul';
+            function textAroundExt(element, targetNode, targetOffset) {
+                let text = '', offset = -1, block = null;
+                const walker = document.createTreeWalker(element, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT);
+
                 let node;
                 while ((node = walker.nextNode())) {
-                    if (node === targetNode) {
-                        return offset + targetOffset;
+                    if (node.nodeType !== Node.TEXT_NODE) {
+                        if (node.localName === 'br') text += '\n';
+                        continue;
                     }
-                    offset += node.textContent.length;
+                    const nodeBlock = node.parentElement.closest(BLOCK_EXT);
+                    if (nodeBlock !== block) text += '\n';
+                    block = nodeBlock;
+                    if (node === targetNode) offset = text.length + targetOffset;
+                    text += node.data;
                 }
-                return -1; 
+
+                return { text, offset };
             }
 
             function getWordUnderCursorExt(event) {
@@ -502,12 +560,11 @@ if (typeof window.dhammaGiftExtInjected === 'undefined') {
                 const parentElement = range.startContainer.parentElement.closest('span, p, div, td, li, a, h1, h2, h3, h4, h5, h6') || range.startContainer.parentElement;
                 if (!parentElement) return null;
 
-                const fullText = parentElement.textContent;
-                const globalOffset = calculateOffsetWithHTMLExt(parentElement, range.startContainer, range.startOffset);
+                const { text: fullText, offset: globalOffset } = textAroundExt(parentElement, range.startContainer, range.startOffset);
                 
                 if (globalOffset === -1) return null;
 
-                const regex = /[^\s.,;"'!?()“"”–—]+/g;
+                const regex = /[^\s.,;"'!?()“"”–—…:/|*«»[\]{}।॥]+/g;
                 let match;
                 while ((match = regex.exec(fullText)) !== null) {
                     if (match.index <= globalOffset && regex.lastIndex >= globalOffset) {
@@ -573,11 +630,14 @@ async function showTranslation(word, fromContextMenu = false) {
             if (popupUrls.includes(currentModeOrUrl)) {
                 url = `https://dict.dhamma.gift${isRu ? '/ru' : ''}/?silent&theme=${theme}&q=${encodedWord}`;
 
-                const { overlayExt, popupExt, iframeExt, openBtnExt, dictBtnExt } = getPopupExt();
+                // The dictionary cannot run in a frame of a sandboxed page: a window instead.
+                if (window.origin === 'null') {
+                    openDictionaryWindowExt(url, true);
+                    break;
+                }
+                const { popupExt, openPopupExt, openBtnExt, dictBtnExt } = getPopupExt();
                 popupExt.classList.toggle('dark-theme', theme === 'dark');
-                iframeExt.src = url;
-                popupExt.style.display = 'block';
-                overlayExt.style.display = 'block';
+                openPopupExt(url);
 
                 const searchBaseUrl = isRu ? 'https://dhamma.gift/ru/?q=' : 'https://dhamma.gift/?q=';
                 openBtnExt.href = `${searchBaseUrl}${encodedWord}${dgParams}`;
@@ -613,7 +673,7 @@ async function showTranslation(word, fromContextMenu = false) {
 
             browserApi.runtime.onMessage.addListener((request) => {
                 if (request.action === "show_extension_status") {
-                    const isRu = currentLang === 'ru' || localStorage.getItem('siteLanguage') === 'ru';
+                    const isRu = currentLang === 'ru' || storedExt('siteLanguage') === 'ru';
                     let statusText;
                     if (isRu) {
                         statusText = request.enabled ? "Dhamma.Gift расширение: Вкл" : "Dhamma.Gift расширение: Выкл";
@@ -651,8 +711,15 @@ async function showTranslation(word, fromContextMenu = false) {
                 browserApi.storage.onChanged.addListener((changes, namespace) => {
                     if (namespace === 'sync' && changes.doubleCopyLookup) doubleCopyExt = changes.doubleCopyLookup.newValue !== false;
                 });
-                document.addEventListener('copy', () => {
-                    if (!doubleCopyExt) return;
+                // Only copies made by pressing the keys count: not the auto-repeat of a held Ctrl+C, not a page's "Copy"
+                // button or script.
+                let copyKeyExt = false;
+                window.addEventListener('keydown', (event) => {
+                    copyKeyExt = event.isTrusted && !event.repeat && (event.ctrlKey || event.metaKey);
+                }, true);
+                document.addEventListener('copy', (event) => {
+                    if (!doubleCopyExt || !event.isTrusted || !copyKeyExt) return;
+                    copyKeyExt = false;
                     const text = getSelectedText();
                     const now = Date.now();
                     if (text && text === lastCopyExt.text && now - lastCopyExt.time < 600) {
@@ -664,6 +731,11 @@ async function showTranslation(word, fromContextMenu = false) {
                 }, true);
             }
             
+            // Links, buttons and fields, also inside web components (event.target stops at the component), and text being
+            // edited: the click belongs to the page. A script's own click() is not the reader's.
+            const isPageClickExt = (event) => !event.isTrusted || event.composedPath().some((el) =>
+                el.isContentEditable || (el.matches && el.matches('a, button, input, textarea, select, .popupExt, .overlayExt, video, .html5-video-player')));
+
             let mouseDownPosExt = { x: 0, y: 0 };
 
             const handleMouseDownExt = (event) => {
@@ -673,10 +745,7 @@ async function showTranslation(word, fromContextMenu = false) {
             const handleMouseUpExt = (event) => {
                 if (!isEnabled || contextMenuOnlyExt) return;
 
-                const targetElement = event.target.nodeType === 3 ? event.target.parentNode : event.target;
-                if (!targetElement || typeof targetElement.closest !== 'function') return;
-
-                if (targetElement.closest('a, button, input, textarea, select, .popupExt, video, .html5-video-player')) return;
+                if (isPageClickExt(event)) return;
                 
                 if (event.button !== 0) return;
 

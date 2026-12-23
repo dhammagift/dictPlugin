@@ -19,7 +19,8 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: pip install --quiet pyjwt cryptography
+      # Pinned: this code runs beside the App Store key.
+      - run: pip install --quiet pyjwt==2.15.1 cryptography==51.0.1
       - name: App Store Connect
         env:
           ASC_KEY_P8: ${{ secrets.ASC_KEY_P8 }}
