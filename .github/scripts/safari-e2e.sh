@@ -239,6 +239,31 @@ sleep 8
 shot after-click
 ui 'tell application "Safari" to do JavaScript "JSON.stringify({popup: !!document.querySelector(\".popupExt\"), shown: (document.querySelector(\".popupExt\") || {}).style?.display, iframe: (document.querySelector(\".dg-ext-iframe\") || {}).src})" in front document' | tee "$OUT/result.json"
 dump Safari after-click
+
+# What the review of 2026-12-23 changed, in Safari itself: words of neighbouring cells and lines are not glued together,
+# Esc closes the popup and it stays closed, and the next click opens it with the next word.
+js() { ui "tell application \"Safari\" to do JavaScript \"$1\" in front document"; }
+click_id() {   # a real click on an element of the page
+  local P; P=$(js "(() => { const r = document.getElementById('$1').getBoundingClientRect(); return [Math.round(r.left + 12), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(','); })()")
+  IFS=, read -r X Y WX WY <<<"$P"
+  swift - "$((WX + X))" "$((WY + Y))" <<'SWIFT'
+import CoreGraphics
+import Foundation
+let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+for t in [CGEventType.leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(80_000) }
+SWIFT
+  sleep 6
+}
+state() { js "(() => { const p = document.querySelector('.popupExt'); return JSON.stringify({shown: !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().height > 0, src: (document.querySelector('.dg-ext-iframe') || {}).src || ''}); })()"; }
+verdict() { if grep -qE "$3" <<<"$2"; then echo "SAFARI PASS $1 $2"; else echo "SAFARI FAIL $1 $2"; fi | tee -a "$OUT/verdict.txt"; }
+verdict first-click "$(state)" '"shown":true.*ev'
+ui 'tell application "System Events" to key code 53'; sleep 3
+verdict esc-closes "$(state)" '"shown":false'
+js "(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:40px;top:160px;z-index:99999;background:#fff;color:#000;font-size:22px;padding:10px'; d.innerHTML = '<table><tr><td id=c1>kamma</td><td id=c2>dukkha</td></tr></table><div id=l1>samudaya<br><span id=l2>nirodha</span></div>'; document.body.append(d); })()"
+sleep 1
+click_id c2; shot cells; verdict cells-not-glued "$(state)" '"shown":true.*[=/]dukkha([&"?#]|$)'
+ui 'tell application "System Events" to key code 53'; sleep 2
+click_id l2; shot lines; verdict lines-not-glued "$(state)" '"shown":true.*[=/]nirodha([&"?#]|$)'
 sleep 4
 kill -INT $REC 2>/dev/null; wait $REC 2>/dev/null
 ls -la "$OUT"
