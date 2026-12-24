@@ -111,31 +111,7 @@ sleep 5
 click_app_button safari-ran 6
 
 # The way a person goes: Developer tab > "Allow unsigned extensions" (the CI build is ad-hoc signed), then the installed
-# extension is in the Extensions tab. The second box lets this script read the page. Both ask for the account's password.
-password() {  # the prompt may belong to another process and does not take the keyboard focus
-  sleep 3; shot "prompt-$1"
-  osascript - 2>&1 <<OSA
-tell application "System Events"
-  repeat with p in (every process)
-    try
-      repeat with w in (windows of p)
-        try
-          repeat with f in (text fields of w)
-            if (subrole of f) is "AXSecureTextField" then
-              set focused of f to true
-              set value of f to "$PW"
-              click button "OK" of w
-              return "password entered in " & (name of p)
-            end if
-          end repeat
-        end try
-      end repeat
-    end try
-  end repeat
-end tell
-return "none"
-OSA
-}
+# extension is in the Extensions tab. The second box lets this script read the page. They ask for the account's password.
 open -a Safari "about:blank"
 sleep 3
 ui 'tell application "System Events" to keystroke "," using command down'
@@ -156,11 +132,13 @@ for BOX in "Allow unsigned extensions" "Allow JavaScript from Apple Events"; do
   end repeat
   return \"no box $BOX\"
 end tell"
-  R=$(password "${BOX:6:8}"); echo "$BOX: password $R"
-  if [ "$R" = none ]; then   # a sheet of Safari itself, with the focus in its field (the run of 2026-12-24)
-    osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
-    ui 'tell application "System Events" to keystroke return'
-  fi
+  sleep 3
+  # JavaScript from Apple Events: first "Are you sure…", Allow
+  ui 'tell application "System Events" to tell process "Safari" to click button "Allow" of sheet 1 of window 1'
+  sleep 3; shot "prompt-${BOX:6:8}"
+  # The password sheet belongs to the system and is not seen by System Events, but its field has the keyboard focus
+  osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
+  ui 'tell application "System Events" to keystroke return'
   sleep 4
 done
 shot developer-boxes
