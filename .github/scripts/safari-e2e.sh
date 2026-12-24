@@ -7,11 +7,37 @@ APP_SRC=$1
 OUT=${OUT:-e2e}
 mkdir -p "$OUT"
 EXT_NAME="Dhamma.gift Search and Word Lookup"
-PAGE="https://dhamma.gift/mn1"
+PAGE="https://example.com/"   # not dhamma.gift: its own dictionary opens on a click too
 n=0
 shot() { n=$((n + 1)); screencapture -x "$OUT/$(printf %02d $n)-$1.png" || echo "screencapture failed"; }
 ui() { osascript -e "$1" 2>&1; }
 dump() { ui "tell application \"System Events\" to tell process \"$1\" to get entire contents of window 1" > "$OUT/ui-$2.txt"; }
+
+# A real click of the mouse at a point of the screen (cliclick is not on the image).
+mouse() { swift - "$1" "$2" <<'SWIFT'
+import CoreGraphics
+import Foundation
+let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
+CGEvent(mouseEventSource: nil, mouseType: .mouseMoved, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(200_000)
+for t in [CGEventType.leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(80_000) }
+SWIFT
+}
+press() {  # the first button of Safari's front window whose name starts with one of the names given
+  local N
+  for N in "$@"; do ui "tell application \"System Events\" to tell process \"Safari\"
+  set L to entire contents of window 1
+  repeat with i from 1 to count of L
+    set c to item i of L
+    try
+      if role of c is \"AXButton\" and (name of c as text) starts with \"$N\" and enabled of c then
+        click c
+        return \"pressed $N\"
+      end if
+    end try
+  end repeat
+  return \"no button $N\"
+end tell"; done
+}
 
 # The account's password, as safari-steps.sh reads it (a new one set with dscl was refused by Safari's prompt)
 PW=$(sudo cat /etc/kcpassword | python3 -c '
@@ -147,40 +173,26 @@ dump Safari developer-boxes
 ui 'tell application "System Events" to tell process "Safari" to click button "Extensions" of toolbar 1 of window 1'
 sleep 2
 dump Safari settings-extensions
-# Safari 27: the box itself has no name, so our row is found by its text; its details open with the row selected.
-ui 'tell application "System Events" to tell process "Safari"
+# Safari 27: the box itself has no name, so our row is found by its text; the mouse ticks it, as a person does.
+row() { ui "tell application \"System Events\" to tell process \"Safari\"
   repeat with r in (rows of table 1 of scroll area 1 of group 2 of group 1 of group 1 of window 1)
-    try
-      set e to UI element 1 of r
-      if (name of e as text) contains "Dhamma" then
-        set selected of r to true
-        delay 1
-        if value of checkbox 1 of e is 0 then click checkbox 1 of e
-        delay 1
-        return "extension box = " & (value of checkbox 1 of e as text)
-      end if
-    end try
+    if (name of UI element 1 of r as text) contains \"Dhamma\" then
+      set b to checkbox 1 of UI element 1 of r
+      set {x, y} to position of b
+      set {w, h} to size of b
+      return ((x + w / 2) as integer as text) & \",\" & ((y + h / 2) as integer as text) & \",\" & (value of b as text)
+    end if
   end repeat
-  return "extension not in the list"
-end tell'
-sleep 3
-shot extension-ticked
-ui 'tell application "System Events" to tell process "Safari"
-  set L to entire contents of window 1
-  repeat with i from 1 to count of L
-    set c to item i of L
-    try
-      if role of c is "AXButton" and (name of c as text) starts with "Turn On" then
-        click c
-        return "clicked turn on"
-      end if
-    end try
-  end repeat
-  return "no turn-on sheet"
-end tell'
-sleep 2
+  return \"extension not in the list\"
+end tell"; }
+P=$(row); echo "extension box: $P"
+if [[ $P =~ ^([0-9]+),([0-9]+),0$ ]]; then mouse "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"; sleep 3; shot extension-ticked; press "Turn On"; sleep 2; fi
+echo "extension box now: $(row)"
 shot extension-on
 dump Safari extension-on
+press "Always Allow on Every Website"; sleep 2; shot every-website
+dump Safari every-website
+press "Always Allow" "Allow"; sleep 2
 # Website access: Edit Websites... > "When visiting other websites" = Allow, as the app window tells people to do.
 ui 'tell application "System Events" to tell process "Safari"
   set L to entire contents of window 1
@@ -219,77 +231,37 @@ if [[ $(osascript -e 'with timeout of 15 seconds' -e 'tell application "Safari" 
 fi
 
 # A page with Pali; record the rest.
-screencapture -v -V 90 "$OUT/lookup.mov" &
+screencapture -v -V 240 "$OUT/lookup.mov" &
 REC=$!
 ui "tell application \"Safari\" to set URL of front document to \"$PAGE\""
 sleep 10
 shot page
 dump Safari page
-# Safari may ask for website access first: take "Always Allow on Every Website" if offered.
-ui 'tell application "System Events" to tell process "Safari"
-  repeat with b in (entire contents of window 1)
-    try
-      if class of b is button and name of b contains "Every Website" then click b
-    end try
-  end repeat
-end tell'
-sleep 3
-# The lookup by a click is off after the install: Option+Shift+X turns it on, as the app's window says.
-ui 'tell application "Safari" to activate'
-ui 'tell application "System Events" to key code 7 using {option down, shift down}'
-sleep 2
-shot click-lookup-on
-# Click a Pali word: find "evaṃ" in the page and click it through JS coordinates is not possible from AppleScript,
-# so ask the page where the first Pali segment is and click there.
-POS=$(ui 'tell application "Safari" to do JavaScript "(() => { const t = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = t.nextNode())) { const i = n.data.search(/eva[ṃṁ]/i); if (i < 0 || !n.parentElement.getClientRects().length) continue; n.parentElement.scrollIntoView({block: \"center\"}); const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + 4); const r = g.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(\",\"); } return \"\"; })()" in front document')
-echo "word position: $POS"
-sleep 2
-if [[ $POS =~ ^[0-9-]+,[0-9-]+,[0-9-]+,[0-9-]+$ ]]; then
-  IFS=, read -r X Y WX WY <<<"$POS"
-  CX=$((WX + X)); CY=$((WY + Y))
-  echo "click at $CX,$CY"
-  # cliclick is not on the image; a CGEvent click from Swift is.
-  swift - "$CX" "$CY" <<'SWIFT'
-import CoreGraphics
-import Foundation
-let x = Double(CommandLine.arguments[1])!, y = Double(CommandLine.arguments[2])!
-let p = CGPoint(x: x, y: y)
-for t in [CGEventType.leftMouseDown, .leftMouseUp] {
-  CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap)
-  usleep(80_000)
-}
-SWIFT
-fi
-sleep 8
-shot after-click
-ui 'tell application "Safari" to do JavaScript "JSON.stringify({popup: !!document.querySelector(\".popupExt\"), shown: (document.querySelector(\".popupExt\") || {}).style?.display, iframe: (document.querySelector(\".dg-ext-iframe\") || {}).src})" in front document' | tee "$OUT/result.json"
-dump Safari after-click
-
-# What the review of 2026-12-23 changed, in Safari itself: words of neighbouring cells and lines are not glued together,
-# Esc closes the popup and it stays closed, and the next click opens it with the next word.
 js() { ui "tell application \"Safari\" to do JavaScript \"$1\" in front document"; }
 click_id() {   # a real click on an element of the page
-  local P; P=$(js "(() => { const r = document.getElementById('$1').getBoundingClientRect(); return [Math.round(r.left + 12), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(','); })()")
+  local P X Y WX WY; P=$(js "(() => { const r = document.getElementById('$1').getBoundingClientRect(); return [Math.round(r.left + 12), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(','); })()")
   [[ $P =~ ^[0-9-]+,[0-9-]+,[0-9-]+,[0-9-]+$ ]] || { echo "no place to click: $P"; return; }
-  IFS=, read -r X Y WX WY <<<"$P"
-  swift - "$((WX + X))" "$((WY + Y))" <<'SWIFT'
-import CoreGraphics
-import Foundation
-let p = CGPoint(x: Double(CommandLine.arguments[1])!, y: Double(CommandLine.arguments[2])!)
-for t in [CGEventType.leftMouseDown, .leftMouseUp] { CGEvent(mouseEventSource: nil, mouseType: t, mouseCursorPosition: p, mouseButton: .left)?.post(tap: .cghidEventTap); usleep(80_000) }
-SWIFT
-  sleep 6
+  IFS=, read -r X Y WX WY <<<"$P"; echo "click $1 at $((WX + X)),$((WY + Y))"
+  mouse "$((WX + X))" "$((WY + Y))"; sleep 7
 }
 state() { js "(() => { const p = document.querySelector('.popupExt'); return JSON.stringify({shown: !!p && getComputedStyle(p).display !== 'none' && p.getBoundingClientRect().height > 0, src: (document.querySelector('.dg-ext-iframe') || {}).src || ''}); })()"; }
 verdict() { if grep -qE "$3" <<<"$2"; then echo "SAFARI PASS $1 $2"; else echo "SAFARI FAIL $1 $2"; fi | tee -a "$OUT/verdict.txt"; }
-verdict first-click "$(state)" '"shown":true.*ev'
-ui 'tell application "System Events" to key code 53'; sleep 3
-grep -q "PASS first-click" "$OUT/verdict.txt" && verdict esc-closes "$(state)" '"shown":false'
-js "(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:40px;top:160px;z-index:99999;background:#fff;color:#000;font-size:22px;padding:10px'; d.innerHTML = '<table><tr><td id=c1>kamma</td><td id=c2>dukkha</td></tr></table><div id=l1>samudaya<br><span id=l2>nirodha</span></div>'; document.body.append(d); })()"
-sleep 1
-click_id c2; shot cells; verdict cells-not-glued "$(state)" '"shown":true.*[=/]dukkha([&"?#]|$)'
-ui 'tell application "System Events" to key code 53'; sleep 2
-click_id l2; shot lines; verdict lines-not-glued "$(state)" '"shown":true.*[=/]nirodha([&"?#]|$)'
+js "(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:40px;top:20px;z-index:9;background:#fff;color:#000;font-size:22px;padding:10px'; d.innerHTML = '<div id=e1>evam me sutam</div><table><tr><td id=c1>kamma</td><td id=c2>dukkha</td></tr></table><div id=l1>samudaya<br><span id=l2>nirodha</span></div>'; document.body.append(d); })()"
+# Off after the install: a click must open nothing. Then Option+Shift+X turns the lookup on, as the app's window says.
+ui 'tell application "Safari" to activate'
+click_id e1; verdict off-after-install "$(state)" '"shown":false'
+ui 'tell application "System Events" to key code 7 using {option down, shift down}'
+sleep 3; shot click-lookup-on
+click_id e1; shot after-click; dump Safari after-click
+verdict first-click "$(state)" '"shown":true.*[=/]evam([&"?#]|$)'
+# What the review of 2026-12-23 changed: Esc closes the popup and it stays closed, the next click opens it with the next
+# word, words of neighbouring cells and lines are not glued together.
+if grep -q "PASS first-click" "$OUT/verdict.txt"; then
+  ui 'tell application "System Events" to key code 53'; sleep 3; verdict esc-closes "$(state)" '"shown":false'
+  click_id c2; shot cells; verdict cells-not-glued "$(state)" '"shown":true.*[=/]dukkha([&"?#]|$)'
+  ui 'tell application "System Events" to key code 53'; sleep 2
+  click_id l2; shot lines; verdict lines-not-glued "$(state)" '"shown":true.*[=/]nirodha([&"?#]|$)'
+fi
 sleep 4
 kill -INT $REC 2>/dev/null; wait $REC 2>/dev/null
 ls -la "$OUT"
