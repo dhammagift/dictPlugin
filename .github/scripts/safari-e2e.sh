@@ -208,6 +208,9 @@ if [[ $R != listed* ]]; then   # perhaps the password was asked first
   pick 2; tab Extensions
 fi
 echo "temporary extension now: $(row)"
+if [[ $(row) != listed* ]]; then   # Safari 27: "detected an app or service that interfered with clicking", for this way too
+  shot refused; echo "SAFARI SKIP lookup: Safari 27 lets only a person switch an extension on; the lookup itself: safari-webkit.js" | tee "$OUT/verdict.txt"; exit 0
+fi
 shot extension-on
 dump Safari extension-on
 press "Always Allow on Every Website"; sleep 2; shot every-website
