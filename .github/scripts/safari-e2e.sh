@@ -13,6 +13,8 @@ shot() { n=$((n + 1)); screencapture -x "$OUT/$(printf %02d $n)-$1.png" || echo 
 ui() { osascript -e "$1" 2>&1; }
 dump() { ui "tell application \"System Events\" to tell process \"$1\" to get entire contents of window 1" > "$OUT/ui-$2.txt"; }
 
+PW=$(openssl rand -hex 12); echo "::add-mask::$PW"
+sudo dscl . -passwd /Users/runner "$PW" || { echo "could not set the account's password"; PW=; }
 sw_vers
 defaults read /Applications/Safari.app/Contents/Info.plist CFBundleShortVersionString
 
@@ -67,9 +69,8 @@ osascript -e "quit app \"$(basename "$APP" .app)\""
 osascript -e 'quit app "Safari"'
 sleep 3
 
-# Enabling the extension globally needs "Allow unsigned extensions", which asks for the runner's password (not
-# published). Instead load it the developer way, with "Add Temporary Extension...": an unsigned extension for the
-# current session, no password prompt. First show the Developer tab.
+# Enabling the extension globally needs "Allow unsigned extensions". Instead load it the developer way, with "Add Temporary Extension...": an unsigned extension for the
+# current session. First show the Developer tab.
 open -a Safari "about:blank"
 sleep 5
 ui 'tell application "Safari" to activate'
@@ -117,6 +118,13 @@ ui 'tell application "System Events" to tell process "Safari"
   return "no add-temporary button"
 end tell'
 sleep 2
+# Safari 27 asks for the account's password here too ("allow unsigned extensions"). This Mac lives for one CI run and the job
+# is its administrator: the account got a password of our own at the start (PW), never printed.
+if [ -n "$PW" ]; then
+  osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
+  ui 'tell application "System Events" to keystroke return'
+  sleep 4
+fi
 shot add-temp-panel
 # NSOpenPanel: Go to Folder (Cmd+Shift+G), type the .app path, Return to fill, Return to choose.
 ui 'tell application "System Events" to keystroke "g" using {command down, shift down}'
@@ -245,6 +253,7 @@ dump Safari after-click
 js() { ui "tell application \"Safari\" to do JavaScript \"$1\" in front document"; }
 click_id() {   # a real click on an element of the page
   local P; P=$(js "(() => { const r = document.getElementById('$1').getBoundingClientRect(); return [Math.round(r.left + 12), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(','); })()")
+  [[ $P =~ ^[0-9-]+,[0-9-]+,[0-9-]+,[0-9-]+$ ]] || { echo "no place to click: $P"; return; }
   IFS=, read -r X Y WX WY <<<"$P"
   swift - "$((WX + X))" "$((WY + Y))" <<'SWIFT'
 import CoreGraphics
