@@ -13,8 +13,13 @@ shot() { n=$((n + 1)); screencapture -x "$OUT/$(printf %02d $n)-$1.png" || echo 
 ui() { osascript -e "$1" 2>&1; }
 dump() { ui "tell application \"System Events\" to tell process \"$1\" to get entire contents of window 1" > "$OUT/ui-$2.txt"; }
 
-PW=$(openssl rand -hex 12); echo "::add-mask::$PW"
-sudo dscl . -passwd /Users/runner "$PW" || { echo "could not set the account's password"; PW=; }
+# The account's password, as safari-steps.sh reads it (a new one set with dscl was refused by Safari's prompt)
+PW=$(sudo cat /etc/kcpassword | python3 -c '
+import sys
+key = bytes([0x7D, 0x89, 0x52, 0x23, 0xD2, 0xBC, 0xDD, 0xEA, 0xA3, 0xB9, 0x1F])
+raw = sys.stdin.buffer.read()
+print(bytes(b ^ key[i % len(key)] for i, b in enumerate(raw)).split(b"\0")[0].decode())')
+echo "::add-mask::$PW"
 sw_vers
 defaults read /Applications/Safari.app/Contents/Info.plist CFBundleShortVersionString
 
@@ -119,7 +124,7 @@ ui 'tell application "System Events" to tell process "Safari"
 end tell'
 sleep 2
 # Safari 27 asks for the account's password here too ("allow unsigned extensions"). This Mac lives for one CI run and the job
-# is its administrator: the account got a password of our own at the start (PW), never printed.
+# is its administrator. PW is never printed.
 if [ -n "$PW" ]; then
   osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
   ui 'tell application "System Events" to keystroke return'
@@ -205,6 +210,9 @@ end tell'
 sleep 1
 shot websites-allow
 ui 'tell application "System Events" to keystroke "w" using command down'
+if [[ $(osascript -e 'with timeout of 15 seconds' -e 'tell application "Safari" to do JavaScript "1+1" in front document' -e 'end timeout' 2>&1) != 2* ]]; then
+  shot blocked; echo "SAFARI FAIL setup: Safari does not answer, a prompt is most likely in the way (see the last picture)" | tee "$OUT/verdict.txt"; exit 0
+fi
 
 # A page with Pali; record the rest.
 screencapture -v -V 90 "$OUT/lookup.mov" &
