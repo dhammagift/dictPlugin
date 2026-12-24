@@ -18,6 +18,10 @@ on:
         description: 'Try the extension in Safari on the CI Mac (screenshots + video)'
         type: boolean
         default: false
+      steps:
+        description: 'With e2e: also the pictures of each setup step (slow)'
+        type: boolean
+        default: false
 
 env:
   APP_NAME: Dhamma.gift Dictionary
@@ -149,8 +153,11 @@ jobs:
           for x in "$APP"/Contents/PlugIns/*.appex "$APP"; do codesign --force --sign - --entitlements ent.plist "$x"; done
           codesign --verify --deep --strict "$APP" && echo "APP=$APP" >> "$GITHUB_ENV"
       - name: Try it in Safari
+        timeout-minutes: 40
         run: OUT=e2e bash .github/scripts/safari-e2e.sh "$APP"
       - name: Screenshots of each setup step
+        if: inputs.steps == true
+        timeout-minutes: 30
         continue-on-error: true
         run: OUT=e2e/steps bash .github/scripts/safari-steps.sh
       - uses: actions/upload-artifact@v4

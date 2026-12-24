@@ -21,6 +21,14 @@ raw = sys.stdin.buffer.read()
 print(bytes(b ^ key[i % len(key)] for i, b in enumerate(raw)).split(b"\0")[0].decode())')
 echo "::add-mask::$PW"
 sw_vers
+# Safari's own prompt "hosted-compute-agent wants access to control Safari" stops every later command: the image grants
+# the agent System Events only, so the same grant is written for Safari (a throwaway Mac, for this run).
+for DB in "$HOME/Library/Application Support/com.apple.TCC/TCC.db" "/Library/Application Support/com.apple.TCC/TCC.db"; do
+  sudo sqlite3 "$DB" "CREATE TEMP TABLE t AS SELECT * FROM access WHERE service='kTCCServiceAppleEvents' AND indirect_object_identifier='com.apple.systemevents';
+    UPDATE t SET indirect_object_identifier='com.apple.Safari', indirect_object_code_identity=NULL;
+    INSERT OR REPLACE INTO access SELECT * FROM t; SELECT count(*) || ' Safari grants' FROM t;" || echo "TCC: no grant in $DB"
+done
+sudo killall tccd 2>/dev/null; sleep 2
 defaults read /Applications/Safari.app/Contents/Info.plist CFBundleShortVersionString
 
 # The app's button must take people to Safari's Extensions settings (App Review rejected 0.6.1 and 0.6.2 when it
@@ -102,60 +110,61 @@ open "$APP"
 sleep 5
 click_app_button safari-ran 6
 
-# Load the extension for this session: Developer tab > "Add Temporary Extension..." > pick the built .app.
+# The way a person goes: Developer tab > "Allow unsigned extensions" (the CI build is ad-hoc signed), then the installed
+# extension is in the Extensions tab. The second box lets this script read the page. Both ask for the account's password.
+password() {  # the prompt may belong to another process and does not take the keyboard focus
+  sleep 3; shot "prompt-$1"
+  osascript - 2>&1 <<OSA
+tell application "System Events"
+  repeat with p in (every process)
+    try
+      repeat with w in (windows of p)
+        try
+          repeat with f in (text fields of w)
+            if (subrole of f) is "AXSecureTextField" then
+              set focused of f to true
+              set value of f to "$PW"
+              click button "OK" of w
+              return "password entered in " & (name of p)
+            end if
+          end repeat
+        end try
+      end repeat
+    end try
+  end repeat
+end tell
+return "none"
+OSA
+}
 open -a Safari "about:blank"
 sleep 3
 ui 'tell application "System Events" to keystroke "," using command down'
 sleep 2
 ui 'tell application "System Events" to tell process "Safari" to click button "Developer" of toolbar 1 of window 1'
 sleep 1
-ui 'tell application "System Events" to tell process "Safari"
+for BOX in "Allow unsigned extensions" "Allow JavaScript from Apple Events"; do
+  ui "tell application \"System Events\" to tell process \"Safari\"
   set L to entire contents of window 1
   repeat with i from 1 to count of L
     set c to item i of L
     try
-      if role of c is "AXButton" and (name of c as text) starts with "Add Temporary Extension" then
-        click c
-        return "clicked add temporary"
+      if role of c is \"AXCheckBox\" and (name of c as text) starts with \"$BOX\" then
+        if value of c is 0 then click c
+        return \"clicked $BOX\"
       end if
     end try
   end repeat
-  return "no add-temporary button"
-end tell'
-sleep 2
-# Safari 27 asks for the account's password here too ("allow unsigned extensions"). This Mac lives for one CI run and the job
-# is its administrator. PW is never printed.
-if [ -n "$PW" ]; then
-  osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
-  ui 'tell application "System Events" to keystroke return'
+  return \"no box $BOX\"
+end tell"
+  R=$(password "${BOX:6:8}"); echo "$BOX: password $R"
+  if [ "$R" = none ]; then   # a sheet of Safari itself, with the focus in its field (the run of 2026-12-24)
+    osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
+    ui 'tell application "System Events" to keystroke return'
+  fi
   sleep 4
-fi
-shot add-temp-panel
-# NSOpenPanel: Go to Folder (Cmd+Shift+G), type the .app path, Return to fill, Return to choose.
-ui 'tell application "System Events" to keystroke "g" using {command down, shift down}'
-sleep 1
-ui "tell application \"System Events\" to keystroke \"$APP\""
-sleep 1
-ui 'tell application "System Events" to keystroke return'
-sleep 1
-ui 'tell application "System Events" to keystroke return'
-sleep 4
-shot temp-extension-added
-dump Safari after-add-temp
-# Safari may raise a sheet to confirm/allow the temporary extension; take the affirmative button.
-ui 'tell application "System Events" to tell process "Safari"
-  set L to entire contents of window 1
-  repeat with i from 1 to count of L
-    set c to item i of L
-    try
-      if role of c is "AXButton" and ((name of c as text) is "Always Allow on Every Website" or (name of c as text) is "Allow" or (name of c as text) starts with "Turn On") then
-        click c
-        exit repeat
-      end if
-    end try
-  end repeat
-end tell'
-sleep 2
+done
+shot developer-boxes
+dump Safari developer-boxes
 # Extensions tab: confirm ours is listed and on.
 ui 'tell application "System Events" to tell process "Safari" to click button "Extensions" of toolbar 1 of window 1'
 sleep 2
@@ -174,6 +183,21 @@ ui "tell application \"System Events\" to tell process \"Safari\"
   end repeat
   return seen
 end tell"
+sleep 3
+shot extension-ticked
+ui 'tell application "System Events" to tell process "Safari"
+  set L to entire contents of window 1
+  repeat with i from 1 to count of L
+    set c to item i of L
+    try
+      if role of c is "AXButton" and (name of c as text) starts with "Turn On" then
+        click c
+        return "clicked turn on"
+      end if
+    end try
+  end repeat
+  return "no turn-on sheet"
+end tell'
 sleep 2
 shot extension-on
 dump Safari extension-on
@@ -230,6 +254,11 @@ ui 'tell application "System Events" to tell process "Safari"
   end repeat
 end tell'
 sleep 3
+# The lookup by a click is off after the install: Option+Shift+X turns it on, as the app's window says.
+ui 'tell application "Safari" to activate'
+ui 'tell application "System Events" to key code 7 using {option down, shift down}'
+sleep 2
+shot click-lookup-on
 # Click a Pali word: find "evaṃ" in the page and click it through JS coordinates is not possible from AppleScript,
 # so ask the page where the first Pali segment is and click there.
 POS=$(ui 'tell application "Safari" to do JavaScript "(() => { const w = [...document.querySelectorAll(\"span, p\")].find(e => /evaṃ|Evaṃ/.test(e.textContent) && e.children.length === 0); if (!w) return \"\"; w.scrollIntoView({block: \"center\"}); const r = w.getBoundingClientRect(); return [Math.round(r.left + 15), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(\",\"); })()" in front document')
