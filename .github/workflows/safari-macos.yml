@@ -27,8 +27,8 @@ jobs:
   build:
     # Runs on every push — no signing, no secrets needed. Verifies the
     # safari-web-extension-converter + xcodebuild step doesn't rot, same
-    # purpose as dg-app-full's ios-build job.
-    runs-on: macos-15
+    # purpose as dg-app-full's ios-build job. Intel, as e2e below: the arm64 pool did not take it on 2026-12-23.
+    runs-on: macos-15-intel
     steps:
       - uses: actions/checkout@v4
 
