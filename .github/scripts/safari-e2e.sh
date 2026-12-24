@@ -147,20 +147,22 @@ dump Safari developer-boxes
 ui 'tell application "System Events" to tell process "Safari" to click button "Extensions" of toolbar 1 of window 1'
 sleep 2
 dump Safari settings-extensions
-ui "tell application \"System Events\" to tell process \"Safari\"
-  set L to entire contents of window 1
-  set seen to {}
-  repeat with i from 1 to count of L
-    set c to item i of L
+# Safari 27: the box itself has no name, so our row is found by its text; its details open with the row selected.
+ui 'tell application "System Events" to tell process "Safari"
+  repeat with r in (rows of table 1 of scroll area 1 of group 2 of group 1 of group 1 of window 1)
     try
-      if role of c is \"AXCheckBox\" then
-        set end of seen to (name of c as text) & \" = \" & (value of c as text)
-        if (name of c as text) contains \"Dhamma\" and value of c is 0 then click c
+      set e to UI element 1 of r
+      if (name of e as text) contains "Dhamma" then
+        set selected of r to true
+        delay 1
+        if value of checkbox 1 of e is 0 then click checkbox 1 of e
+        delay 1
+        return "extension box = " & (value of checkbox 1 of e as text)
       end if
     end try
   end repeat
-  return seen
-end tell"
+  return "extension not in the list"
+end tell'
 sleep 3
 shot extension-ticked
 ui 'tell application "System Events" to tell process "Safari"
@@ -239,7 +241,7 @@ sleep 2
 shot click-lookup-on
 # Click a Pali word: find "evaṃ" in the page and click it through JS coordinates is not possible from AppleScript,
 # so ask the page where the first Pali segment is and click there.
-POS=$(ui 'tell application "Safari" to do JavaScript "(() => { const w = [...document.querySelectorAll(\"span, p\")].find(e => /evaṃ|Evaṃ/.test(e.textContent) && e.children.length === 0); if (!w) return \"\"; w.scrollIntoView({block: \"center\"}); const r = w.getBoundingClientRect(); return [Math.round(r.left + 15), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(\",\"); })()" in front document')
+POS=$(ui 'tell application "Safari" to do JavaScript "(() => { const t = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT); let n; while ((n = t.nextNode())) { const i = n.data.search(/eva[ṃṁ]/i); if (i < 0 || !n.parentElement.getClientRects().length) continue; n.parentElement.scrollIntoView({block: \"center\"}); const g = document.createRange(); g.setStart(n, i); g.setEnd(n, i + 4); const r = g.getBoundingClientRect(); return [Math.round(r.left + r.width / 2), Math.round(r.top + r.height / 2), window.screenX, window.screenY + window.outerHeight - window.innerHeight].join(\",\"); } return \"\"; })()" in front document')
 echo "word position: $POS"
 sleep 2
 if [[ $POS =~ ^[0-9-]+,[0-9-]+,[0-9-]+,[0-9-]+$ ]]; then
@@ -282,7 +284,7 @@ state() { js "(() => { const p = document.querySelector('.popupExt'); return JSO
 verdict() { if grep -qE "$3" <<<"$2"; then echo "SAFARI PASS $1 $2"; else echo "SAFARI FAIL $1 $2"; fi | tee -a "$OUT/verdict.txt"; }
 verdict first-click "$(state)" '"shown":true.*ev'
 ui 'tell application "System Events" to key code 53'; sleep 3
-verdict esc-closes "$(state)" '"shown":false'
+grep -q "PASS first-click" "$OUT/verdict.txt" && verdict esc-closes "$(state)" '"shown":false'
 js "(() => { const d = document.createElement('div'); d.style.cssText = 'position:fixed;left:40px;top:160px;z-index:99999;background:#fff;color:#000;font-size:22px;padding:10px'; d.innerHTML = '<table><tr><td id=c1>kamma</td><td id=c2>dukkha</td></tr></table><div id=l1>samudaya<br><span id=l2>nirodha</span></div>'; document.body.append(d); })()"
 sleep 1
 click_id c2; shot cells; verdict cells-not-glued "$(state)" '"shown":true.*[=/]dukkha([&"?#]|$)'
