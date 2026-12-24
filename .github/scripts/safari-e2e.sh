@@ -173,21 +173,41 @@ dump Safari developer-boxes
 ui 'tell application "System Events" to tell process "Safari" to click button "Extensions" of toolbar 1 of window 1'
 sleep 2
 dump Safari settings-extensions
-# Safari 27: the box itself has no name, so our row is found by its text; the mouse ticks it, as a person does.
-row() { ui "tell application \"System Events\" to tell process \"Safari\"
+# Safari 27 refuses a scripted click on an installed extension's box ("detected an app or service that interfered with
+# clicking"), on purpose. The way it gives developers is "Add Temporary Extension…" with the extension's folder (an .app is
+# greyed out there). The folder is a copy of what the built app carries; only the name differs, to tell the two rows apart.
+TMPEXT="$HOME/dgtemp"; rm -rf "$TMPEXT"
+cp -R "$APP"/Contents/PlugIns/*.appex/Contents/Resources "$TMPEXT"; ls "$TMPEXT"
+python3 - "$TMPEXT/manifest.json" <<'PY'
+import json, sys
+m = json.load(open(sys.argv[1])); m["name"] = "TEMP lookup"; json.dump(m, open(sys.argv[1], "w"), indent=1)
+PY
+row() { ui 'tell application "System Events" to tell process "Safari"
   repeat with r in (rows of table 1 of scroll area 1 of group 2 of group 1 of group 1 of window 1)
-    if (name of UI element 1 of r as text) contains \"Dhamma\" then
-      set b to checkbox 1 of UI element 1 of r
-      set {x, y} to position of b
-      set {w, h} to size of b
-      return ((x + w / 2) as integer as text) & \",\" & ((y + h / 2) as integer as text) & \",\" & (value of b as text)
+    if (name of UI element 1 of r as text) contains "TEMP" then
+      set selected of r to true
+      return "listed, on = " & (value of checkbox 1 of UI element 1 of r as text)
     end if
   end repeat
-  return \"extension not in the list\"
-end tell"; }
-P=$(row); echo "extension box: $P"
-if [[ $P =~ ^([0-9]+),([0-9]+),0$ ]]; then mouse "${BASH_REMATCH[1]}" "${BASH_REMATCH[2]}"; sleep 3; shot extension-ticked; press "Turn On"; sleep 2; fi
-echo "extension box now: $(row)"
+  return "not in the list"
+end tell'; }
+tab() { ui "tell application \"System Events\" to tell process \"Safari\" to click button \"$1\" of toolbar 1 of window 1"; sleep 2; }
+pick() {   # the open panel: Go to Folder, the path, Return to fill, Return to choose
+  ui 'tell application "System Events" to keystroke "g" using {command down, shift down}'; sleep 2
+  ui "tell application \"System Events\" to keystroke \"$TMPEXT\""; sleep 2; shot "panel-path-$1"
+  ui 'tell application "System Events" to keystroke return'; sleep 2; shot "panel-$1"
+  ui 'tell application "System Events" to keystroke return'; sleep 4; shot "picked-$1"
+}
+tab Developer; press "Add Temporary Extension"; sleep 3; shot add-temporary
+pick 1; tab Extensions; R=$(row); echo "temporary extension: $R"
+if [[ $R != listed* ]]; then   # perhaps the password was asked first
+  ui 'tell application "System Events" to key code 53'; sleep 1; ui 'tell application "System Events" to key code 53'; sleep 1
+  tab Developer; press "Add Temporary Extension"; sleep 3
+  osascript -e "tell application \"System Events\" to keystroke \"$PW\"" >/dev/null 2>&1
+  ui 'tell application "System Events" to keystroke return'; sleep 4; shot add-temporary-2
+  pick 2; tab Extensions
+fi
+echo "temporary extension now: $(row)"
 shot extension-on
 dump Safari extension-on
 press "Always Allow on Every Website"; sleep 2; shot every-website
