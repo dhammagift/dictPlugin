@@ -159,6 +159,7 @@ dpd_i2h = {
     "akotūhalamaṅgalika 1",
     "akotūhalamaṅgalika 2",
     "akodhana",
+    "akopayi",
     "akopetabba",
     "akosalla",
     "akkanāḷaka",
@@ -989,6 +990,7 @@ dpd_i2h = {
     "aḍḍhateyyavassasahassāyuka",
     "aḍḍhatelasa 1",
     "aḍḍhatelasa 2",
+    "aḍḍhabhāga",
     "aḍḍharatanika",
     "aḍḍhavāda",
     "aḍḍhāḷhaka",
@@ -1617,6 +1619,7 @@ dpd_i2h = {
     "adhigamasaddhā",
     "adhigamasutta",
     "adhigameyya",
+    "adhigayha",
     "adhigahitatta",
     "adhicittavant",
     "adhicittasikkhāsamādāna",
@@ -3635,6 +3638,7 @@ dpd_i2h = {
     "abbhavalāhakasutta",
     "abbhasampilāpa",
     "abbhahata",
+    "abbhāgatānāsanaka",
     "abbhāghātanissita",
     "abbhācikkhana",
     "abbhācikkhituṃ",
@@ -3798,6 +3802,7 @@ dpd_i2h = {
     "abhikkhukāvāsasikkhāpada",
     "abhigajjana",
     "abhigajji",
+    "abhigajjiya",
     "abhigajjī",
     "abhigantuṃ",
     "abhigantvā",
@@ -4002,6 +4007,7 @@ dpd_i2h = {
     "abhippasāreti",
     "abhippasīdi",
     "abhipphuṭṭha",
+    "abhibbhavitvā",
     "abhibyañjaka",
     "abhibyatti",
     "abhibhakkhayitvā",
@@ -4179,6 +4185,7 @@ dpd_i2h = {
     "abhihāramadāsi",
     "abhihārayati",
     "abhihiṃsamāna",
+    "abhihessati",
     "abhu",
     "abhujissabhāvakaraṇa",
     "abhuñjitukāma",
@@ -5857,6 +5864,7 @@ dpd_i2h = {
     "ānandattherasutta",
     "ānandaparikathā",
     "ānandapucchākathā",
+    "ānandabhadda",
     "ānandabhaddekarattasutta",
     "ānandayācanakathā",
     "ānandavagga",
@@ -6499,6 +6507,7 @@ dpd_i2h = {
     "āhuneyyasutta 2",
     "āhuneyyasutta 3",
     "āhundarikavatthu",
+    "āḷamba",
     "āḷavakasutta 1",
     "āḷavakasutta 2",
     "āḷavikāsutta",
@@ -6703,6 +6712,7 @@ dpd_i2h = {
     "idhalokika",
     "idhassa",
     "idhassu",
+    "idhāgatosi",
     "idhāgantuṃ",
     "idhānanda",
     "idhābhibhavati",
@@ -9503,6 +9513,7 @@ dpd_i2h = {
     "kanakatanusannibha",
     "kanakattaca",
     "kanakappabhā",
+    "kanakamayasaṅghāṭa",
     "kanakavimāna",
     "kaniṭṭhaka 1",
     "kaniṭṭhaka 2",
@@ -9608,6 +9619,7 @@ dpd_i2h = {
     "kamalinī",
     "kamettha",
     "kampaka",
+    "kampala",
     "kampiya 1",
     "kampiya 2",
     "kambalaka",
@@ -10217,6 +10229,7 @@ dpd_i2h = {
     "kiñcetaṃ paṭicca vuttaṃ",
     "kiñhi",
     "kiñhi no siyā",
+    "kiṭakasama",
     "kiṭṭhasambādhasamaya",
     "kiṭṭhārakkha",
     "kiṇituṃ",
@@ -10695,6 +10708,7 @@ dpd_i2h = {
     "kusacīrādipaṭikkhepakathā",
     "kusajātaka",
     "kusaṭṭhaka",
+    "kusaṭṭhakadāyakattherassāpadāna",
     "kusanāḷijātaka",
     "kusapatta",
     "kusapāta",
@@ -11873,6 +11887,7 @@ dpd_i2h = {
     "geṇḍu 2",
     "gedhataṇhā",
     "gedhikata",
+    "gedhitamana",
     "gedhimakāsi",
     "geyyaso",
     "gerukaparikammakata",
@@ -13581,6 +13596,7 @@ dpd_i2h = {
     "jhatvā",
     "jhallika",
     "jhallikā",
+    "jhānaparāyana",
     "jhānapīti",
     "jhānapuñña",
     "jhānamaggaphalanibbānasukha",
@@ -14095,6 +14111,7 @@ dpd_i2h = {
     "tadahuposathe",
     "tadahuppanna",
     "tadādhimutta",
+    "tadānuga",
     "tadāpi",
     "tadāyaṃ",
     "tadāsu",
@@ -14623,6 +14640,7 @@ dpd_i2h = {
     "tiṃsanipāta 3",
     "tiṃsanipāta 4",
     "tiṃsanipātavaṇṇanā",
+    "tiṃsapāramisampuṇṇa",
     "tiṃsabhikkhusahassa",
     "tiṃsamattasutta",
     "tiṃsamattātherīgāthā",
@@ -14994,6 +15012,7 @@ dpd_i2h = {
     "therasutta 2",
     "therassāpadāna",
     "therānutherā",
+    "therāpadānapāḷi",
     "therigāthā",
     "therīapadāna",
     "therīgāthāpāḷi",
@@ -15170,6 +15189,7 @@ dpd_i2h = {
     "dasakkhattuṃ",
     "dasaṅgasamannāgata",
     "dasaṅgasutta",
+    "dasaṅgulī",
     "dasadasayojanika",
     "dasadvādasavassika",
     "dasana",
@@ -15698,6 +15718,7 @@ dpd_i2h = {
     "duṭṭhabrāhmaṇa",
     "duṭṭhamūḷhavāra",
     "duṭṭhalohita",
+    "duṭṭhavāca",
     "duṭṭhu",
     "duṭṭhullagāhī",
     "duṭṭhullāduṭṭhulla",
@@ -18262,6 +18283,7 @@ dpd_i2h = {
     "nisīdanuṭṭhahanakāla",
     "nisīdāpana",
     "nisīditukāmatā",
+    "nisedhayitvā",
     "nisedhita",
     "nisedhiya",
     "nisevana 1",
@@ -18402,6 +18424,7 @@ dpd_i2h = {
     "nekattamupapajjati",
     "nekadhā 1",
     "nekadhā 2",
+    "nekabhumma",
     "nekākāra",
     "nekāyika",
     "nekkhammachandābhirata",
@@ -19409,6 +19432,7 @@ dpd_i2h = {
     "paṭiharitabba",
     "paṭiharitvā",
     "paṭīpūrita",
+    "paṭutama",
     "paṭutā",
     "paṭuppādana",
     "paṭola",
@@ -19573,6 +19597,7 @@ dpd_i2h = {
     "paṭhamapāpadhammasutta",
     "paṭhamapārājikasikkhāpada",
     "paṭhamapiyasutta",
+    "paṭhamapīṭhavimāna",
     "paṭhamapīṭhavimānavatthu",
     "paṭhamapuggalasutta",
     "paṭhamapuññābhisandasutta 1",
@@ -19816,6 +19841,7 @@ dpd_i2h = {
     "paṇḍukambalasilāsana",
     "paṇḍukarogī",
     "paṇḍupalāsatā",
+    "paṇḍupāvura",
     "paṇḍupuṭaka",
     "paṇḍuroga",
     "paṇḍurogābādha",
@@ -21002,6 +21028,7 @@ dpd_i2h = {
     "pavisitukāmatā",
     "pavisitvāna",
     "pavīṇa",
+    "pavīsati",
     "pavuṭasata",
     "pavuṭṭha 1.1",
     "pavuṭṭha 1.2",
@@ -22070,6 +22097,7 @@ dpd_i2h = {
     "pūraṇakassapavāda",
     "pūrantappa",
     "pūrantapparāja",
+    "pūrayituṃ",
     "pūrayitvā 1",
     "pūrayitvā 2",
     "pūrāpita",
@@ -22305,6 +22333,7 @@ dpd_i2h = {
     "phoṭaka",
     "phoṭana",
     "phoṭayati",
+    "phoṭetvā",
     "phoṭṭhabbanimitta",
     "phoṭṭhabbapariḷāha",
     "phoṭṭhabbappaṭisaṃvedī",
@@ -22638,6 +22667,7 @@ dpd_i2h = {
     "bīraṇatthambha",
     "bujjhituṃ",
     "buḍḍha",
+    "buddhaapadāna",
     "buddhagāthābhigītomhi",
     "buddhagārava",
     "buddhaguṇakathā",
@@ -23435,6 +23465,7 @@ dpd_i2h = {
     "bhogādhikaraṇaṃ",
     "bhogāma",
     "bhogirāja",
+    "bhojanatthika",
     "bhojanadānasikkhāpada",
     "bhojanapaṭiggahaṇasikkhāpada",
     "bhojanavagga",
@@ -26574,6 +26605,7 @@ dpd_i2h = {
     "vappattheragāthā",
     "vappanakāla",
     "vappasutta",
+    "vappita",
     "vamanasutta",
     "vamitaka",
     "vamitvā",
@@ -26993,6 +27025,7 @@ dpd_i2h = {
     "vikkhambhetuṃ",
     "vikkhāyati",
     "vikkhāyitaka",
+    "vikkhālāpetvā",
     "vikkhālita 1",
     "vikkhālita 2",
     "vikkhālesi",
@@ -27080,6 +27113,8 @@ dpd_i2h = {
     "vicikicchituṃ",
     "viciṇṇa",
     "vicitagga",
+    "vicittathambha",
+    "vicittamalyavitata",
     "vicitrapuppha",
     "vicintiya",
     "vicintetvā",
@@ -27567,6 +27602,7 @@ dpd_i2h = {
     "vimānana",
     "vimānapeta",
     "vimānamāgā",
+    "vimānamāruyha",
     "vimānavatthupāḷi",
     "vimānasadisa",
     "vimānesi",
@@ -29313,6 +29349,7 @@ dpd_i2h = {
     "sanikantika",
     "sanikantikatta",
     "sanikantikavasena",
+    "sanigama",
     "sanighaṇḍu",
     "sanidassanasappaṭigharūpa",
     "sanidānasutta",
@@ -30419,6 +30456,7 @@ dpd_i2h = {
     "sambodhikāma",
     "sambodhigāmī",
     "sambodhidhamma",
+    "sambodhimukha",
     "sambodhivagga",
     "sambodhisutta",
     "sambhagga",
@@ -30827,6 +30865,7 @@ dpd_i2h = {
     "saṃpāta",
     "saṃpuccha",
     "saṃpucchituṃ",
+    "saṃpūretvā",
     "saṃphuṭṭha",
     "saṃphulla",
     "saṃphusati",
@@ -30970,6 +31009,7 @@ dpd_i2h = {
     "saṃsappitvā",
     "saṃsaraṇakiṭika",
     "saṃsaraṇanissita",
+    "saṃsavaka",
     "saṃsāgara",
     "saṃsādana",
     "saṃsāramāpajja",
@@ -31833,6 +31873,7 @@ dpd_i2h = {
     "sutasutta 2",
     "sutāvī",
     "sutāḷita",
+    "sutikkhapañña",
     "sutihīna",
     "suttakantanasikkhāpada",
     "suttakāra",
@@ -32081,6 +32122,7 @@ dpd_i2h = {
     "sumanādevī",
     "sumanohara",
     "sumarati",
+    "sumedhanāma",
     "sumedhapaṇḍita",
     "sumedhātherīgāthā",
     "sumbhaka",
@@ -37137,7 +37179,8 @@ dpd_i2h = {
     "aṅguli 2",
     "aṅguli 3",
     "aṅgulī 1",
-    "aṅgulī 2"
+    "aṅgulī 2",
+    "aṅgulī 3"
   ],
   "aṅguliyo": [
     "aṅguli 1",
@@ -37151,28 +37194,32 @@ dpd_i2h = {
     "aṅguli 2",
     "aṅguli 3",
     "aṅgulī 1",
-    "aṅgulī 2"
+    "aṅgulī 2",
+    "aṅgulī 3"
   ],
   "aṅguliyā": [
     "aṅguli 1",
     "aṅguli 2",
     "aṅguli 3",
     "aṅgulī 1",
-    "aṅgulī 2"
+    "aṅgulī 2",
+    "aṅgulī 3"
   ],
   "aṅgulīhi": [
     "aṅguli 1",
     "aṅguli 2",
     "aṅguli 3",
     "aṅgulī 1",
-    "aṅgulī 2"
+    "aṅgulī 2",
+    "aṅgulī 3"
   ],
   "aṅgulīnaṃ": [
     "aṅguli 1",
     "aṅguli 2",
     "aṅguli 3",
     "aṅgulī 1",
-    "aṅgulī 2"
+    "aṅgulī 2",
+    "aṅgulī 3"
   ],
   "aṅgulikā": [
     "aṅgulika"
@@ -107387,13 +107434,16 @@ dpd_i2h = {
   ],
   "upanāmayaṃ": [
     "upanāmayanta",
-    "upanāmayi"
+    "upanāmayi",
+    "upanāmayi 2"
   ],
   "upanāmayi": [
-    "upanāmayi"
+    "upanāmayi",
+    "upanāmayi 2"
   ],
   "upanāmayuṃ": [
-    "upanāmayi"
+    "upanāmayi",
+    "upanāmayi 2"
   ],
   "upanāmitaṃ": [
     "upanāmita"
@@ -185760,7 +185810,8 @@ dpd_i2h = {
   ],
   "dāsa": [
     "dāsa 1",
-    "dāsa 2"
+    "dāsa 2",
+    "dāsi"
   ],
   "dāso": [
     "dāsa 1",
@@ -185796,7 +185847,8 @@ dpd_i2h = {
   ],
   "dāsāti": [
     "dāsa 1",
-    "dāsa 2"
+    "dāsa 2",
+    "dāsi"
   ],
   "dāsoti": [
     "dāsa 1",
@@ -185873,6 +185925,18 @@ dpd_i2h = {
   "dāsavatthu": [
     "dāsavatthu"
   ],
+  "dāsi": [
+    "dāsi",
+    "dāsī"
+  ],
+  "dāsiṃ": [
+    "dāsi",
+    "dāsī"
+  ],
+  "dāsiñca": [
+    "dāsi",
+    "dāsī"
+  ],
   "dāsikaputtā": [
     "dāsikaputta"
   ],
@@ -185912,16 +185976,7 @@ dpd_i2h = {
   "dāsī": [
     "dāsī"
   ],
-  "dāsiṃ": [
-    "dāsī"
-  ],
   "dāsiyā": [
-    "dāsī"
-  ],
-  "dāsi": [
-    "dāsī"
-  ],
-  "dāsiñca": [
     "dāsī"
   ],
   "dāsīva": [
@@ -212054,6 +212109,9 @@ dpd_i2h = {
   ],
   "niyyādayāhi": [
     "niyyādayati"
+  ],
+  "niyyādayā": [
+    "niyyādayi"
   ],
   "niyyādite": [
     "niyyādita 1",
@@ -254705,7 +254763,8 @@ dpd_i2h = {
     "pihayati 3"
   ],
   "pihayaṃ": [
-    "pihayanta",
+    "pihayanta 1",
+    "pihayanta 2",
     "pihayi"
   ],
   "pihayittha": [
@@ -262336,7 +262395,8 @@ dpd_i2h = {
     "phussa 2.5"
   ],
   "phussati": [
-    "phussati"
+    "phussati",
+    "phussatī"
   ],
   "phussattheragāthā": [
     "phussattheragāthā"
@@ -275237,6 +275297,9 @@ dpd_i2h = {
   ],
   "bhikkhūna": [
     "bhikkhūna"
+  ],
+  "bhikkhūnī": [
+    "bhikkhūnī"
   ],
   "bhiṅko": [
     "bhiṅka"
@@ -325511,25 +325574,25 @@ dpd_i2h = {
     "visaya 1",
     "visaya 2",
     "visaya 3",
-    "visaya 5"
+    "visaya 4"
   ],
   "visayaṃ": [
     "visaya 1",
     "visaya 2",
     "visaya 3",
-    "visaya 5"
+    "visaya 4"
   ],
   "visaye": [
     "visaya 1",
     "visaya 2",
     "visaya 3",
-    "visaya 5"
+    "visaya 4"
   ],
   "visayoti": [
     "visaya 1",
     "visaya 2",
     "visaya 3",
-    "visaya 5"
+    "visaya 4"
   ],
   "visayha": [
     "visayha"
@@ -382401,6 +382464,9 @@ dpd_i2h = {
   ],
   "hintālapādukaṃ": [
     "hintālapādukā"
+  ],
+  "himaṃ": [
+    "hima"
   ],
   "hime": [
     "hima"
